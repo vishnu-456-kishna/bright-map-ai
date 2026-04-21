@@ -1,0 +1,40 @@
+import {
+  pgTable,
+  serial,
+  text,
+  integer,
+  timestamp,
+  numeric,
+  jsonb,
+} from "drizzle-orm/pg-core";
+
+export const invoicesTable = pgTable("invoices", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().default(1),
+  invoiceNumber: text("invoice_number").notNull(),
+  clientName: text("client_name").notNull(),
+  clientEmail: text("client_email").notNull().default(""),
+  clientPhone: text("client_phone").notNull().default(""),
+  clientAddress: text("client_address").notNull().default(""),
+  clientCity: text("client_city").notNull().default(""),
+  clientState: text("client_state").notNull().default(""),
+  clientStateCode: text("client_state_code").notNull().default(""),
+  clientGstin: text("client_gstin").notNull().default(""),
+  items: jsonb("items").notNull().default([]),
+  subtotal: numeric("subtotal", { precision: 14, scale: 2 }).notNull().default("0"),
+  gstType: text("gst_type").notNull().default("CGST_SGST"),
+  cgstRate: numeric("cgst_rate", { precision: 5, scale: 2 }).notNull().default("0"),
+  sgstRate: numeric("sgst_rate", { precision: 5, scale: 2 }).notNull().default("0"),
+  igstRate: numeric("igst_rate", { precision: 5, scale: 2 }).notNull().default("0"),
+  cgstAmount: numeric("cgst_amount", { precision: 14, scale: 2 }).notNull().default("0"),
+  sgstAmount: numeric("sgst_amount", { precision: 14, scale: 2 }).notNull().default("0"),
+  igstAmount: numeric("igst_amount", { precision: 14, scale: 2 }).notNull().default("0"),
+  totalAmount: numeric("total_amount", { precision: 14, scale: 2 }).notNull().default("0"),
+  notes: text("notes").notNull().default(""),
+  invoiceDate: timestamp("invoice_date", { withTimezone: true }).notNull().defaultNow(),
+  dueDate: timestamp("due_date", { withTimezone: true }).notNull().defaultNow(),
+  status: text("status").notNull().default("draft"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type InvoiceRow = typeof invoicesTable.$inferSelect;

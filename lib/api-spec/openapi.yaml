@@ -3,20 +3,27 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: InvoiceAI API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: profile
+    description: Business profile
+  - name: invoices
+    description: Invoice management
+  - name: credits
+    description: Credits and billing
+  - name: dashboard
+    description: Dashboard summaries
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +31,318 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /profile:
+    get:
+      operationId: getProfile
+      tags: [profile]
+      summary: Get business profile
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+    put:
+      operationId: updateProfile
+      tags: [profile]
+      summary: Update business profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileBody"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+
+  /invoices:
+    get:
+      operationId: listInvoices
+      tags: [invoices]
+      summary: List invoices
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, draft, sent, paid]
+      responses:
+        "200":
+          description: List of invoices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invoice"
+    post:
+      operationId: createInvoice
+      tags: [invoices]
+      summary: Save a generated invoice and deduct one credit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInvoiceBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+        "402":
+          description: No credits
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /invoices/{id}:
+    get:
+      operationId: getInvoice
+      tags: [invoices]
+      summary: Get an invoice
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Invoice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteInvoice
+      tags: [invoices]
+      summary: Delete an invoice
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /invoices/{id}/status:
+    patch:
+      operationId: updateInvoiceStatus
+      tags: [invoices]
+      summary: Update invoice status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateInvoiceStatusBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+
+  /invoices/{id}/send:
+    post:
+      operationId: sendInvoice
+      tags: [invoices]
+      summary: Mark invoice as sent (mocked email)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendInvoiceBody"
+      responses:
+        "200":
+          description: Sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+
+  /invoices/extract-text:
+    post:
+      operationId: extractInvoiceFromText
+      tags: [invoices]
+      summary: Use AI to extract invoice data from a free-text description
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExtractTextBody"
+      responses:
+        "200":
+          description: Extracted invoice draft
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDraft"
+
+  /invoices/extract-image:
+    post:
+      operationId: extractInvoiceFromImage
+      tags: [invoices]
+      summary: Use AI to extract invoice data from an uploaded screenshot (base64)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExtractImageBody"
+      responses:
+        "200":
+          description: Extracted invoice draft
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDraft"
+
+  /credits:
+    get:
+      operationId: getCredits
+      tags: [credits]
+      summary: Get current credit balance
+      responses:
+        "200":
+          description: Credit balance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreditBalance"
+
+  /credits/packs:
+    get:
+      operationId: listCreditPacks
+      tags: [credits]
+      summary: List available credit packs
+      responses:
+        "200":
+          description: List of packs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CreditPack"
+
+  /credits/purchase:
+    post:
+      operationId: purchaseCredits
+      tags: [credits]
+      summary: Purchase a credit pack (mocked payment)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseCreditsBody"
+      responses:
+        "200":
+          description: Purchase complete
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreditBalance"
+
+  /credits/transactions:
+    get:
+      operationId: listCreditTransactions
+      tags: [credits]
+      summary: List credit transactions
+      responses:
+        "200":
+          description: Transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CreditTransaction"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Dashboard stats
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/recent:
+    get:
+      operationId: getRecentInvoices
+      tags: [dashboard]
+      summary: Recent invoices
+      responses:
+        "200":
+          description: Recent
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invoice"
+
+  /dashboard/monthly:
+    get:
+      operationId: getMonthlyRevenue
+      tags: [dashboard]
+      summary: Monthly revenue series (last 6 months)
+      responses:
+        "200":
+          description: Series
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MonthlyRevenuePoint"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +350,352 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    Profile:
+      type: object
+      properties:
+        id:
+          type: integer
+        businessName:
+          type: string
+        fullName:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        gstin:
+          type: string
+        businessAddress:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        stateCode:
+          type: string
+        bankAccountName:
+          type: string
+        bankAccountNumber:
+          type: string
+        bankIfsc:
+          type: string
+        bankName:
+          type: string
+        upiId:
+          type: string
+        logoUrl:
+          type: string
+        signatureName:
+          type: string
+        invoicePrefix:
+          type: string
+        invoiceNotes:
+          type: string
+      required: [id, businessName]
+
+    UpdateProfileBody:
+      type: object
+      properties:
+        businessName:
+          type: string
+        fullName:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        gstin:
+          type: string
+        businessAddress:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        stateCode:
+          type: string
+        bankAccountName:
+          type: string
+        bankAccountNumber:
+          type: string
+        bankIfsc:
+          type: string
+        bankName:
+          type: string
+        upiId:
+          type: string
+        logoUrl:
+          type: string
+        signatureName:
+          type: string
+        invoicePrefix:
+          type: string
+        invoiceNotes:
+          type: string
+      required: [businessName]
+
+    InvoiceLineItem:
+      type: object
+      properties:
+        description:
+          type: string
+        hsnSac:
+          type: string
+        quantity:
+          type: number
+        rate:
+          type: number
+        amount:
+          type: number
+      required: [description, hsnSac, quantity, rate, amount]
+
+    InvoiceDraft:
+      type: object
+      properties:
+        clientName:
+          type: string
+        clientEmail:
+          type: string
+        clientPhone:
+          type: string
+        clientCity:
+          type: string
+        clientState:
+          type: string
+        clientStateCode:
+          type: string
+        clientGstin:
+          type: string
+        clientAddress:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvoiceLineItem"
+        subtotal:
+          type: number
+        gstType:
+          type: string
+          enum: [CGST_SGST, IGST]
+        cgstRate:
+          type: number
+        sgstRate:
+          type: number
+        igstRate:
+          type: number
+        cgstAmount:
+          type: number
+        sgstAmount:
+          type: number
+        igstAmount:
+          type: number
+        totalAmount:
+          type: number
+        notes:
+          type: string
+      required:
+        - clientName
+        - items
+        - subtotal
+        - gstType
+        - totalAmount
+
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: integer
+        invoiceNumber:
+          type: string
+        clientName:
+          type: string
+        clientEmail:
+          type: string
+        clientPhone:
+          type: string
+        clientAddress:
+          type: string
+        clientCity:
+          type: string
+        clientState:
+          type: string
+        clientStateCode:
+          type: string
+        clientGstin:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvoiceLineItem"
+        subtotal:
+          type: number
+        gstType:
+          type: string
+        cgstRate:
+          type: number
+        sgstRate:
+          type: number
+        igstRate:
+          type: number
+        cgstAmount:
+          type: number
+        sgstAmount:
+          type: number
+        igstAmount:
+          type: number
+        totalAmount:
+          type: number
+        notes:
+          type: string
+        invoiceDate:
+          type: string
+          format: date-time
+        dueDate:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [draft, sent, paid]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - invoiceNumber
+        - clientName
+        - items
+        - subtotal
+        - gstType
+        - totalAmount
+        - invoiceDate
+        - dueDate
+        - status
+        - createdAt
+
+    CreateInvoiceBody:
+      type: object
+      properties:
+        draft:
+          $ref: "#/components/schemas/InvoiceDraft"
+      required: [draft]
+
+    UpdateInvoiceStatusBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [draft, sent, paid]
+      required: [status]
+
+    SendInvoiceBody:
+      type: object
+      properties:
+        clientEmail:
+          type: string
+
+    ExtractTextBody:
+      type: object
+      properties:
+        text:
+          type: string
+      required: [text]
+
+    ExtractImageBody:
+      type: object
+      properties:
+        imageBase64:
+          type: string
+        mediaType:
+          type: string
+      required: [imageBase64, mediaType]
+
+    CreditBalance:
+      type: object
+      properties:
+        credits:
+          type: integer
+      required: [credits]
+
+    CreditPack:
+      type: object
+      properties:
+        id:
+          type: string
+        credits:
+          type: integer
+        priceInr:
+          type: integer
+        popular:
+          type: boolean
+        label:
+          type: string
+      required: [id, credits, priceInr, popular]
+
+    PurchaseCreditsBody:
+      type: object
+      properties:
+        packId:
+          type: string
+      required: [packId]
+
+    CreditTransaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        kind:
+          type: string
+          enum: [signup_bonus, purchase, invoice_generated]
+        delta:
+          type: integer
+        balanceAfter:
+          type: integer
+        description:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, kind, delta, balanceAfter, createdAt]
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalInvoices:
+          type: integer
+        creditsRemaining:
+          type: integer
+        sentThisMonth:
+          type: integer
+        revenueThisMonth:
+          type: number
+        paidInvoices:
+          type: integer
+        draftInvoices:
+          type: integer
+      required:
+        - totalInvoices
+        - creditsRemaining
+        - sentThisMonth
+        - revenueThisMonth
+        - paidInvoices
+        - draftInvoices
+
+    MonthlyRevenuePoint:
+      type: object
+      properties:
+        month:
+          type: string
+        revenue:
+          type: number
+        invoices:
+          type: integer
+      required: [month, revenue, invoices]
